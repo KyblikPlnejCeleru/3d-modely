@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>3D modely — brána &amp; props</title>
+<meta name="description" content="Dvě interaktivní 3D scény postavené v Blenderu a běžící ve Three.js: dřevěná brána s obloukem a low-poly props." />
+<style>
+  :root {
+    --bg: #0f0c09;
+    --ink: #f2ece3;
+    --muted: #9a8d80;
+    --dim: #6b6056;
+    --line: rgba(255, 240, 220, 0.12);
+    --accent: #e0a668;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: ui-sans-serif, "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -20% -10% auto -10%;
+    height: 90vh;
+    background:
+      radial-gradient(45% 55% at 22% 20%, rgba(224, 166, 104, 0.16), transparent 70%),
+      radial-gradient(40% 50% at 82% 8%, rgba(110, 140, 170, 0.12), transparent 70%);
+    pointer-events: none;
+  }
+  .wrap {
+    position: relative;
+    width: min(1180px, calc(100% - 48px));
+    margin: 0 auto;
+    padding: 30px 0 48px;
+  }
+
+  /* ---------- top ---------- */
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding-bottom: 52px;
+  }
+  .mark {
+    font-size: 10px;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .mark b { color: var(--ink); font-weight: 500; }
+  .top nav { display: flex; gap: 8px; }
+  .top nav a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 9.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    border: 1px solid transparent;
+    padding: 7px 11px;
+    border-radius: 999px;
+    transition: color 0.18s, border-color 0.18s;
+  }
+  .top nav a:hover { color: var(--ink); border-color: var(--line); }
+
+  /* ---------- intro ---------- */
+  .intro { max-width: 760px; margin-bottom: 44px; }
+  .kicker {
+    display: inline-block;
+    margin-bottom: 18px;
+    font-size: 9.5px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  h1 {
+    margin: 0 0 18px;
+    font-size: clamp(40px, 7vw, 76px);
+    line-height: 0.98;
+    font-weight: 200;
+    letter-spacing: -0.02em;
+  }
+  h1 em {
+    font-style: normal;
+    color: var(--dim);
+  }
+  .intro p {
+    margin: 0;
+    max-width: 520px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+
+  /* ---------- cards ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .card {
+    position: relative;
+    display: block;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: #171310;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.3s, transform 0.4s;
+  }
+  .card:hover { border-color: rgba(255, 240, 220, 0.3); transform: translateY(-3px); }
+  .cover {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background:
+      radial-gradient(70% 80% at 50% 30%, #2a231c, #14100d 75%);
+  }
+  .cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 1s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.6s;
+    filter: saturate(0.96);
+  }
+  .card:hover .cover img { transform: scale(1.045); filter: saturate(1.04); }
+  .cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(10, 8, 6, 0.05) 30%, rgba(10, 8, 6, 0.86) 100%);
+    pointer-events: none;
+  }
+  .meta {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    padding: 22px 22px 20px;
+  }
+  .num {
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+    padding-bottom: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .meta h2 {
+    margin: 0 0 5px;
+    font-size: 21px;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+  }
+  .meta p {
+    margin: 0;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .arrow {
+    margin-left: auto;
+    font-size: 18px;
+    color: var(--muted);
+    padding-bottom: 2px;
+    transition: transform 0.3s, color 0.3s;
+  }
+  .card:hover .arrow { transform: translateX(4px); color: var(--ink); }
+
+  /* ---------- footer ---------- */
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 34px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255, 240, 220, 0.08);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .foot a {
+    color: var(--muted);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: color 0.16s, border-color 0.16s;
+  }
+  .foot a:hover { color: var(--ink); border-color: var(--line); }
+
+  @media (max-width: 840px) {
+    .grid { grid-template-columns: 1fr; }
+    .top { padding-bottom: 36px; }
+    .intro { margin-bottom: 30px; }
+  }
+  @media (max-width: 560px) {
+    .wrap { width: calc(100% - 32px); padding-top: 22px; }
+    .top nav a { padding: 6px 8px; }
+    .meta h2 { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="mark"><b>3D</b> &nbsp;/&nbsp; modely</div>
+      <nav>
+        <a href="brana.html">Brána</a>
+        <a href="props.html">Low-poly props</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="intro">
+        <span class="kicker">Blender 5.2 &middot; Three.js</span>
+        <h1>Dvě scény.<br /><em>Jedna stránka.</em></h1>
+        <p>
+          Interaktivní modely vyexportované z Blenderu a složené ve Three.js.
+          Otáčej, přibližuj a rozkládej jednotlivé díly přímo v prohlížeči.
+        </p>
+      </section>
+
+      <section class="grid">
+        <a class="card" href="brana.html">
+          <div class="cover">
+            <img src="assets/cover-brana.jpg" alt="Dřevěná dvoukřídlá brána s obloukem" />
+          </div>
+          <div class="meta">
+            <span class="num">01</span>
+            <div>
+              <h2>Brána</h2>
+              <p>dřevěná dvoukřídlá s obloukem &middot; 79 dílů</p>
+            </div>
+            <span class="arrow">&rarr;</span>
+          </div>
+        </a>
+
+        <a class="card" href="props.html">
+          <div class="cover">
+            <img src="assets/cover-props.jpg" alt="Pětice low-poly objektů" />
+          </div>
+          <div class="meta">
+            <span class="num">02</span>
+            <div>
+              <h2>Low-poly props</h2>
+              <p>šedý blockout &middot; 5 objektů</p>
+            </div>
+            <span class="arrow">&rarr;</span>
+          </div>
+        </a>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>Blender &rarr; GLB &rarr; Three.js</span>
+      <span>zdrojové soubory ke stažení v každé scéně</span>
+    </footer>
+  </div>
+</body>
+</html>

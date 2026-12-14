@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Brána — dřevěná dvoukřídlá s obloukem</title>
+<meta name="description" content="Interaktivní 3D model dřevěné dvoukřídlé brány s obloukem. 79 samostatných dílů, rozložený pohled, otevírání křídel." />
+<style>
+  :root {
+    --bg: #16120e;
+    --ink: #f3ece2;
+    --muted: #a2958a;
+    --dim: #7a6f65;
+    --panel: rgba(26, 21, 16, 0.72);
+    --panel-solid: #1c1712;
+    --line: rgba(255, 240, 220, 0.12);
+    --line-strong: rgba(255, 240, 220, 0.24);
+    --accent: #e0a668;
+    --accent-soft: rgba(224, 166, 104, 0.14);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: ui-sans-serif, "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #scene {
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+  }
+  #scene:active { cursor: grabbing; }
+
+  .vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 90% at 50% 42%, transparent 42%, rgba(8, 6, 4, 0.62) 100%);
+  }
+
+  /* ---------- loading ---------- */
+  #loading {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: var(--bg);
+    transition: opacity 0.5s ease;
+    font-size: 11px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  #loading.done { opacity: 0; pointer-events: none; }
+  .ring {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 240, 220, 0.18);
+    border-top-color: var(--accent);
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------- header ---------- */
+  .hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 24px 26px;
+    pointer-events: none;
+  }
+  .brand {
+    display: block;
+    color: var(--ink);
+    text-decoration: none;
+    pointer-events: auto;
+    line-height: 1.2;
+  }
+  .brand-kicker {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 9px;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .brand-title {
+    display: block;
+    font-size: 26px;
+    font-weight: 300;
+    letter-spacing: 0.08em;
+  }
+  .brand-sub {
+    display: block;
+    margin-top: 7px;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .brand:hover .brand-title { color: #fff; }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 7px;
+    max-width: 66%;
+    pointer-events: auto;
+  }
+  button,
+  .linkbtn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: var(--ink);
+    font: inherit;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 9px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.18s, border-color 0.18s, color 0.18s;
+  }
+  button:hover, .linkbtn:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--line-strong); }
+  button.on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1a1208;
+  }
+
+  /* ---------- parts panel ---------- */
+  #panel {
+    position: fixed;
+    z-index: 22;
+    left: 22px;
+    top: 128px;
+    bottom: 86px;
+    width: 286px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+    backdrop-filter: blur(18px) saturate(1.2);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    overflow: hidden;
+    transition: transform 0.28s ease, opacity 0.28s ease;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .panel-head em {
+    font-style: normal;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  #panel-close {
+    display: none;
+    margin-left: auto;
+    padding: 2px 8px;
+    font-size: 15px;
+    line-height: 1;
+    border-radius: 8px;
+    background: none;
+    border-color: transparent;
+    color: var(--muted);
+  }
+
+  #parts-list {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px 12px 12px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 240, 220, 0.22) transparent;
+  }
+  #parts-list::-webkit-scrollbar { width: 6px; }
+  #parts-list::-webkit-scrollbar-thumb { background: rgba(255, 240, 220, 0.2); border-radius: 3px; }
+
+  details { border-bottom: 1px solid rgba(255, 240, 220, 0.07); padding: 4px 0 8px; }
+  details:last-child { border-bottom: none; }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 4px;
+    list-style: none;
+    cursor: pointer;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+    user-select: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: "+";
+    font-size: 12px;
+    color: var(--dim);
+    order: 3;
+  }
+  details[open] summary::after { content: "–"; }
+  summary span { flex: 1; }
+  summary em { font-style: normal; font-size: 9px; color: var(--dim); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 3px 4px; }
+  .chip {
+    padding: 5px 8px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: rgba(255, 240, 220, 0.045);
+    color: #d7ccc0;
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    white-space: nowrap;
+    transition: background 0.14s, color 0.14s, border-color 0.14s;
+  }
+  .chip:hover { background: rgba(224, 166, 104, 0.18); color: #fff; }
+  .chip.on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1a1208;
+    font-weight: 600;
+  }
+
+  #info {
+    flex: 0 0 auto;
+    padding: 12px 16px 14px;
+    border-top: 1px solid var(--line);
+    min-height: 76px;
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  #info b {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    color: var(--ink);
+    margin-bottom: 3px;
+  }
+  #info span { display: block; }
+  #info i {
+    display: block;
+    margin-top: 5px;
+    font-style: normal;
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    color: var(--dim);
+  }
+  .panel-foot {
+    display: flex;
+    gap: 6px;
+    padding: 0 12px 12px;
+  }
+  .panel-foot a {
+    flex: 1;
+    text-align: center;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 4px;
+    transition: color 0.16s, border-color 0.16s;
+  }
+  .panel-foot a:hover { color: var(--ink); border-color: var(--line-strong); }
+
+  #parts-toggle {
+    display: none;
+    position: fixed;
+    z-index: 23;
+    left: 22px;
+    bottom: 74px;
+    pointer-events: auto;
+  }
+
+  /* ---------- footer ---------- */
+  .footer {
+    position: fixed;
+    z-index: 20;
+    left: 22px;
+    right: 22px;
+    bottom: 18px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    pointer-events: none;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--dim);
+  }
+  .footer .hint { max-width: 60%; }
+  .footer .hint kbd {
+    font: inherit;
+    color: var(--muted);
+  }
+  #status { text-align: right; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 900px) {
+    .hud { padding: 18px 16px; }
+    .brand-title { font-size: 20px; }
+    .brand-sub { font-size: 9px; }
+    .actions { max-width: 100%; gap: 5px; }
+    .actions button { padding: 7px 10px; font-size: 9px; }
+    #panel {
+      left: 12px;
+      top: 84px;
+      bottom: 70px;
+      width: min(310px, 86vw);
+      transform: translateX(-118%);
+      opacity: 0;
+    }
+    #panel.open { transform: none; opacity: 1; }
+    #panel-close { display: block; }
+    #parts-toggle { display: inline-block; }
+    .footer .hint { display: none; }
+    .footer { justify-content: flex-end; }
+  }
+  @media (max-width: 560px) {
+    .brand-sub { display: none; }
+    .actions button { padding: 7px 9px; letter-spacing: 0.08em; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div class="vignette"></div>
+
+  <div id="loading"><div class="ring"></div><span>načítám model</span></div>
+
+  <header class="hud">
+    <a class="brand" href="index.html">
+      <span class="brand-kicker">Model 01</span>
+      <span class="brand-title">Brána</span>
+      <span class="brand-sub">dřevěná dvoukřídlá s obloukem</span>
+    </a>
+    <div class="actions">
+      <button id="reset" type="button">Pohled</button>
+      <button id="rotate" type="button">Auto-rotace</button>
+      <button id="open" type="button">Otevřít křídla</button>
+      <button id="roof" type="button">Skrýt střechu</button>
+      <button id="explode" type="button">Rozložit</button>
+    </div>
+    <button id="parts-toggle" type="button">Díly <span id="parts-count">–</span></button>
+  </header>
+
+  <aside id="panel">
+    <div class="panel-head">
+      <span>Jednotlivé díly</span>
+      <em id="count">–</em>
+      <button id="panel-close" type="button" aria-label="Zavřít panel">×</button>
+    </div>
+    <div id="parts-list"></div>
+    <div id="info">Klikni na díl ve scéně nebo na položku v seznamu.</div>
+    <div class="panel-foot">
+      <a href="assets/brana.glb" download>Stáhnout .glb</a>
+      <a href="brana.blend" download>Stáhnout .blend</a>
+    </div>
+  </aside>
+
+  <footer class="footer">
+    <div class="hint">tažení = rotace &middot; kolečko = zoom &middot; klik na díl = výběr &middot; <kbd>Esc</kbd> = zrušit</div>
+    <div id="status">načítám…</div>
+  </footer>
+
+  <script src="brana.js"></script>
+</body>
+</html>

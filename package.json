@@ -1,0 +1,21 @@
+{
+  "name": "3d-modely",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Interaktivní 3D scény (dřevěná brána a low-poly props) — Blender + Three.js",
+  "scripts": {
+    "build": "npm run build:props && npm run build:brana",
+    "build:props": "esbuild src/main.js --bundle --minify --format=iife --outfile=app.js",
+    "build:brana": "esbuild src/brana.js --bundle --minify --format=iife --outfile=brana.js",
+    "dev": "esbuild src/brana.js --bundle --format=iife --outfile=brana.js --watch",
+    "serve": "node server.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "pngjs": "^7.0.0"
+  }
+}

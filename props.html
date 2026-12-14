@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Low-poly props — šedý blockout</title>
+<style>
+  :root {
+    --ink: #ececec;
+    --muted: #a9a9a9;
+    --panel: rgba(20, 20, 20, 0.55);
+    --line: rgba(255, 255, 255, 0.14);
+    --accent: #d8d8d8;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #454545;
+    color: var(--ink);
+    font-family: ui-sans-serif, "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  #scene {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  #scene:active { cursor: grabbing; }
+
+  body.capture .hud,
+  body.capture .footer { display: none; }
+
+  .hud {
+    position: fixed;
+    top: 22px;
+    left: 24px;
+    right: 24px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    pointer-events: none;
+  }
+  .brand {
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 0.32em;
+    font-weight: 600;
+    text-transform: uppercase;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
+    pointer-events: auto;
+  }
+  .brand:hover { color: #fff; }
+  .brand span {
+    display: block;
+    margin-top: 6px;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .actions {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  button {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: var(--ink);
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 9px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.18s, border-color 0.18s, color 0.18s;
+  }
+  button:hover { background: rgba(255, 255, 255, 0.12); }
+  button.on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1d1d1d;
+  }
+
+  .footer {
+    position: fixed;
+    left: 24px;
+    right: 24px;
+    bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    pointer-events: none;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.4);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    max-width: 60%;
+  }
+  .legend b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  #status {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    opacity: 0.55;
+  }
+  .back {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  .back:hover { color: var(--ink); }
+  @media (max-width: 640px) {
+    .hud { flex-direction: column; }
+    .footer { flex-direction: column; align-items: flex-start; }
+    .legend { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <header class="hud">
+    <a class="brand" href="index.html">
+      Low-poly props
+      <span>šedý blockout &middot; 5 objektů</span>
+    </a>
+    <div class="actions">
+      <button id="reset" type="button">Pohled</button>
+      <button id="rotate" type="button">Auto-rotace</button>
+      <button id="download" type="button">Stáhnout .glb</button>
+    </div>
+  </header>
+
+  <footer class="footer">
+    <div class="legend">
+      <span><b>1</b> Láhev</span>
+      <span><b>2</b> Klíč</span>
+      <span><b>3</b> Bedna</span>
+      <span><b>4</b> Táborák</span>
+      <span><b>5</b> Meč</span>
+    </div>
+    <div>tažení = rotace &middot; kolečko = zoom &middot; pravé tlačítko = posun</div>
+    <div id="status">načítám…</div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
